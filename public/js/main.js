@@ -1,227 +1,101 @@
-const arbol = document.getElementById("contenido_arbol");
-        const btn = document.getElementById("btn_generar");
+// Personajes con vida y daño fijo
+const personajes = [
+  { nombre: "Guerrero", vida: 30, dano: 6 },
+  { nombre: "Mago", vida: 25, dano: 8 },
+  { nombre: "Arquero", vida: 28, dano: 7 }
+];
 
-        // Prioridades de operadores
-        const precedencia = {
-            "+": 1,
-            "-": 1,
-            "*": 2,
-            "/": 2
-        };
+// Eliges tu personaje
+let eleccion = parseInt(prompt("Elige: 0-Guerrero, 1-Mago, 2-Arquero"));
+let jugador = {...personajes[eleccion]};
+console.log("Eres:", jugador.nombre);
 
-        // Validar paréntesis balanceados
-        function validarParentesis(expr) {
-            let contador = 0;
-            for (let char of expr) {
-                if (char === '(') {
-                    contador++;
-                } else if (char === ')') {
-                    contador--;
-                    if (contador < 0) return false;
-                }
-            }
-            return contador === 0;
-        }
+// Oponente aleatorio
+let oponenteId;
+do {
+  oponenteId = Math.floor(Math.random() * 3);
+} while (oponenteId === eleccion);
 
-        // Validar sintaxis de la expresión
-        function validarSintaxis(expr) {
-            if (!/^[\d+\-*/() ]+$/.test(expr)) {
-                return "La expresión contiene caracteres inválidos";
-            }
-            if (!validarParentesis(expr)) {
-                return "Los paréntesis no están balanceados";
-            }
-            if (/[+\-*/]{2,}/.test(expr)) {
-                return "No puede haber operadores consecutivos";
-            }
-            if (/[+\-*/]$/.test(expr.trim())) {
-                return "La expresión no puede terminar con un operador";
-            }
-            if (/^[+*/]/.test(expr.trim())) {
-                return "La expresión no puede comenzar con +, * o /";
-            }
-            if (/\(\s*\)/.test(expr)) {
-                return "No puede haber paréntesis vacíos";
-            }
-            if (/\d\s*\(/.test(expr)) {
-                return "Falta un operador entre número y paréntesis";
-            }
-            if (/\)\s*\d/.test(expr)) {
-                return "Falta un operador después del paréntesis de cierre";
-            }
-            if (/\)\s*\(/.test(expr)) {
-                return "Falta un operador entre paréntesis";
-            }
-            return null;
-        }
+let oponente = {...personajes[oponenteId]};
+console.log("Tu rival es:", oponente.nombre);
 
-        // Convertir a Postfix usando Shunting Yard
-        function infixAPostfix(expr) {
-            const output = [];
-            const stack = [];
-            const tokens = expr.match(/\d+|[+\-*/()]/g);
+// Pelea simple
+while (jugador.vida > 0 && oponente.vida > 0) {
+  // Ataca jugador
+  oponente.vida -= jugador.dano;
+  console.log(jugador.nombre, "ataca y deja a", oponente.nombre, "con", oponente.vida, "de vida");
 
-            if (!tokens) {
-                throw new Error("No se pudieron extraer tokens válidos");
-            }
+  if (oponente.vida <= 0) {
+    console.log("¡Ganaste! 🎉");
+    break;
+  }
 
-            tokens.forEach(token => {
-                if (!isNaN(token)) {
-                    output.push(token);
-                } else if ("+-*/".includes(token)) {
-                    while (stack.length > 0 &&
-                           "+-*/".includes(stack[stack.length - 1]) &&
-                           precedencia[token] <= precedencia[stack[stack.length - 1]]) {
-                        output.push(stack.pop());
-                    }
-                    stack.push(token);
-                } else if (token === "(") {
-                    stack.push(token);
-                } else if (token === ")") {
-                    while (stack.length && stack[stack.length - 1] !== "(") {
-                        output.push(stack.pop());
-                    }
-                    if (stack.length === 0) {
-                        throw new Error("Paréntesis no balanceados");
-                    }
-                    stack.pop();
-                }
-            });
+  // Ataca oponente
+  jugador.vida -= oponente.dano;
+  console.log(oponente.nombre, "ataca y deja a", jugador.nombre, "con", jugador.vida, "de vida");
 
-            while (stack.length > 0) {
-                if ("()".includes(stack[stack.length - 1])) {
-                    throw new Error("Paréntesis no balanceados");
-                }
-                output.push(stack.pop());
-            }
+  if (jugador.vida <= 0) {
+    console.log("Perdiste 😢");
+    break;
+  }
+}
 
-            return output;
-        }
+/*
+function carreraCaballos() {
+  console.clear();
+  console.log("🐎 Bienvenido a la gran carrera de caballos 🏆");
+  console.log("Elige tu caballo y avanza tirada por tirada.\n");
 
-        // Construir árbol desde postfix
-        let nodeId = 0;
-        function construirArbol(postfix) {
-            const stack = [];
+  const caballos = ["Relámpago", "Tornado", "Pegaso", "Centella"];
+  const meta = 10; // distancia a recorrer
+  let posiciones = [0, 0, 0, 0];
+  let ganador = null;
 
-            postfix.forEach(token => {
-                if (!isNaN(token)) {
-                    stack.push({
-                        id: `n${nodeId++}`,
-                        valor: token,
-                        izq: null,
-                        der: null
-                    });
-                } else {
-                    if (stack.length < 2) {
-                        throw new Error("Expresión inválida: operador sin suficientes operandos");
-                    }
-                    const der = stack.pop();
-                    const izq = stack.pop();
-                    stack.push({
-                        id: `n${nodeId++}`,
-                        valor: token,
-                        izq,
-                        der
-                    });
-                }
-            });
+  // Mostrar opciones
+  caballos.forEach((c, i) => console.log(`${i + 1}. ${c}`));
 
-            if (stack.length !== 1) {
-                throw new Error("Expresión inválida: demasiados operandos");
-            }
+  // Elección del jugador
+  let eleccion = parseInt(prompt("Elige tu caballo (1-4):"));
+  if (isNaN(eleccion) || eleccion < 1 || eleccion > caballos.length) {
+    console.log("❌ Elección inválida. Se te asignará el caballo 1.");
+    eleccion = 1;
+  }
+  console.log(`👉 Apostaste por: ${caballos[eleccion - 1]}\n`);
 
-            return stack.pop();
-        }
+  // Carrera por tiradas
+  while (!ganador) {
+    // Pausa hasta que el jugador presione Enter
+    prompt("Presiona la tecla Enter lo mas rapido que puedas...");
 
-        // FUNCIONES DE RECORRIDO
-        function recorridoInorden(nodo) {
-            if (!nodo) return [];
-            const resultado = [];
-            resultado.push(...recorridoInorden(nodo.izq));
-            resultado.push(nodo.valor);
-            resultado.push(...recorridoInorden(nodo.der));
-            return resultado;
-        }
+    // Elegir caballo aleatorio que avanza
+    let elegido = Math.floor(Math.random() * caballos.length);
+    posiciones[elegido]++;
 
-        function recorridoPreorden(nodo) {
-            if (!nodo) return [];
-            const resultado = [];
-            resultado.push(nodo.valor);
-            resultado.push(...recorridoPreorden(nodo.izq));
-            resultado.push(...recorridoPreorden(nodo.der));
-            return resultado;
-        }
+    console.clear();
+    console.log("🏁 Carrera en progreso...\n");
 
-        function recorridoPostorden(nodo) {
-            if (!nodo) return [];
-            const resultado = [];
-            resultado.push(...recorridoPostorden(nodo.izq));
-            resultado.push(...recorridoPostorden(nodo.der));
-            resultado.push(nodo.valor);
-            return resultado;
-        }
+    // Mostrar la pista
+    for (let i = 0; i < caballos.length; i++) {
+      let avance = Math.min(posiciones[i], meta);
+      let pista = "-".repeat(avance) + "🐎" + "-".repeat(meta - avance);
+      console.log(`${caballos[i]}: ${pista}`);
+    }
 
-        function mostrarRecorridos(raiz) {
-            const inorden = recorridoInorden(raiz);
-            const preorden = recorridoPreorden(raiz);
-            const postorden = recorridoPostorden(raiz);
+    // Revisar ganador
+    if (posiciones[elegido] >= meta) {
+      ganador = caballos[elegido];
+    }
+  }
 
-            document.getElementById("resultado-inorden").textContent = inorden.join(" ");
-            document.getElementById("resultado-preorden").textContent = preorden.join(" ");
-            document.getElementById("resultado-postorden").textContent = postorden.join(" ");
-            
-            document.getElementById("seccion-recorridos").style.display = "block";
-        }
+  // Resultado final
+  console.log(`\n🎉 ¡Ganó ${ganador}! 🎉`);
+  if (ganador === caballos[eleccion - 1]) {
+    console.log("🏆 ¡Felicidades, tu caballo ganó!");
+  } else {
+    console.log("😢 Lo siento, perdiste la apuesta.");
+  }
+}
 
-        // Visualizar el árbol (recursivo)
-        function renderArbol(nodo, nivel = 0, pos = 0, parent = null) {
-            if (!nodo) return;
-
-            const div = document.createElement("div");
-            div.className = "nodo text-center";
-            div.style.position = "absolute";
-            div.style.top = `${nivel * 100}px`;
-            div.style.left = `${pos * 80 + 400}px`;
-
-            div.innerHTML = `<span id="${nodo.id}" class="btn btn-${isNaN(nodo.valor) ? "primary" : "success"} rounded-circle">${nodo.valor}</span>`;
-            arbol.appendChild(div);
-
-            if (parent) {
-                new LeaderLine(
-                    document.getElementById(parent.id),
-                    document.getElementById(nodo.id),
-                    { color: "blue", path: "straight" }
-                );
-            }
-
-            renderArbol(nodo.izq, nivel + 1, pos - 1.5 ** (3 - nivel), nodo);
-            renderArbol(nodo.der, nivel + 1, pos + 1.5 ** (3 - nivel), nodo);
-        }
-
-        btn.addEventListener("click", () => {
-            arbol.innerHTML = "";
-            nodeId = 0;
-            document.getElementById("seccion-recorridos").style.display = "none";
-            
-            const expresion = document.getElementById("expresion").value.replace(/\s+/g, '');
-            
-            if (!expresion.trim()) {
-                alert("Por favor ingresa una expresión matemática.");
-                return;
-            }
-            
-            const errorSintaxis = validarSintaxis(expresion);
-            if (errorSintaxis) {
-                alert(`Error: ${errorSintaxis}`);
-                return;
-            }
-            
-            try {
-                const postfix = infixAPostfix(expresion);
-                const raiz = construirArbol(postfix);
-                renderArbol(raiz);
-                mostrarRecorridos(raiz);
-            } catch (e) {
-                alert(`Error al procesar la expresión: ${e.message}`);
-            }
-        });
+// Ejecutar automáticamente al abrir la página
+carreraCaballos();
+*/
